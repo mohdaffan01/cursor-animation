@@ -33,3 +33,10 @@ Built with pure **Rust** and native **Win32 APIs** — no Electron, no Chromium,
      - **Color presets**
      - **Reset Defaults**
      - **Quit**
+---
+
+<p align="center">
+  <img src="assets/tray-menu.jpg" alt="Cursor Tail Animation System Tray Menu" width="420" />
+</p>
+
+---
