@@ -1,4 +1,4 @@
-use crate::settings::{hsl_to_rgb, Settings};
+use crate::settings::Settings;
 
 const SPARK_LIFETIME_MS: f32 = 550.0;
 const MAX_SPARKS: usize = 180;
@@ -17,7 +17,6 @@ struct Spark {
     vx: f32,
     vy: f32,
     size: f32,
-    hue: f32,
     birth_ms: f32,
     life_ms: f32,
 }
@@ -71,28 +70,24 @@ impl TailRenderer {
         vy: f32,
         size: f32,
         life_ms: f32,
-        base_hue: f32,
         now_ms: f32,
     ) {
         if self.sparks.len() >= MAX_SPARKS {
             self.sparks.remove(0);
         }
-        let hue = (base_hue + (self.rand_f32() - 0.5) * 18.0 + 360.0) % 360.0;
         self.sparks.push(Spark {
             x,
             y,
             vx,
             vy,
             size,
-            hue,
             birth_ms: now_ms,
             life_ms,
         });
     }
 
-    pub fn trigger_click(&mut self, x: f32, y: f32, settings: &Settings, now_ms: f32) {
-        let base_hue = settings.hue();
-        let count = 8;
+    pub fn trigger_click(&mut self, x: f32, y: f32, _settings: &Settings, now_ms: f32) {
+        let count = 15;
         for i in 0..count {
             let angle =
                 (std::f32::consts::TAU * i as f32) / count as f32 + (self.rand_f32() - 0.5) * 0.4;
@@ -106,7 +101,6 @@ impl TailRenderer {
                 angle.sin() * speed,
                 size,
                 life,
-                base_hue,
                 now_ms,
             );
         }
@@ -167,7 +161,6 @@ impl TailRenderer {
                         });
 
                         if settings.sparks {
-                            let base_hue = settings.hue();
                             let spark_count = if dist > 10.0 {
                                 2
                             } else if self.rand_f32() < 0.45 {
@@ -189,7 +182,6 @@ impl TailRenderer {
                                     angle.sin() * speed,
                                     size,
                                     life,
-                                    base_hue,
                                     now_ms,
                                 );
                             }
@@ -302,13 +294,12 @@ impl TailRenderer {
             }
         }
 
-        // Draw sparks
+        // Draw sparks & trail dust using the exact same color as the tail
         for sp in &self.sparks {
             let progress = (now_ms - sp.birth_ms) / sp.life_ms;
             let life = (1.0 - progress).clamp(0.0, 1.0);
             let radius = (sp.size * life).max(0.3);
-            let (sr, sg, sb) = hsl_to_rgb(sp.hue, 1.0, (0.55 + life * 0.20).min(0.95));
-            draw_disc(buf, width, height, sp.x, sp.y, radius, sr, sg, sb, life, &mut dirty);
+            draw_disc(buf, width, height, sp.x, sp.y, radius, r, g, b, life, &mut dirty);
         }
 
         self.prev_dirty = dirty;

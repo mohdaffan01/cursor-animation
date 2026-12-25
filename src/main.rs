@@ -32,24 +32,47 @@ type BYTE = u8;
 
 const WS_POPUP: DWORD = 0x8000_0000;
 const WS_VISIBLE: DWORD = 0x1000_0000;
+const WS_OVERLAPPED: DWORD = 0x0000_0000;
+const WS_CAPTION: DWORD = 0x00C0_0000;
+const WS_SYSMENU: DWORD = 0x0008_0000;
+const WS_MINIMIZEBOX: DWORD = 0x0002_0000;
 const WS_EX_TOPMOST: DWORD = 0x0000_0008;
 const WS_EX_TRANSPARENT: DWORD = 0x0000_0020;
 const WS_EX_TOOLWINDOW: DWORD = 0x0000_0080;
 const WS_EX_LAYERED: DWORD = 0x0008_0000;
 const WS_EX_NOACTIVATE: DWORD = 0x0800_0000;
 
-const SM_XVIRTUALSCREEN: i32 = 76;
-const SM_YVIRTUALSCREEN: i32 = 77;
-const SM_CXVIRTUALSCREEN: i32 = 78;
-const SM_CYVIRTUALSCREEN: i32 = 79;
+const SW_HIDE: i32 = 0;
+const SW_SHOW: i32 = 5;
+const SPI_GETWORKAREA: UINT = 0x0030;
 
 const WM_DESTROY: UINT = 0x0002;
+const WM_PAINT: UINT = 0x000F;
+const WM_CLOSE: UINT = 0x0010;
+const WM_SETICON: UINT = 0x0080;
 const WM_TIMER: UINT = 0x0113;
 const WM_COMMAND: UINT = 0x0111;
+const WM_LBUTTONUP: UINT = 0x0202;
+const WM_RBUTTONUP: UINT = 0x0205;
 const WM_APP: UINT = 0x8000;
 const WM_TRAYICON: UINT = WM_APP + 1;
-const WM_RBUTTONUP: UINT = 0x0205;
-const WM_LBUTTONDBLCLK: UINT = 0x0203;
+
+const ICON_SMALL: WPARAM = 0;
+const ICON_BIG: WPARAM = 1;
+const IDC_ARROW: *const u16 = 32512 as *const u16;
+const TRANSPARENT_BK: i32 = 1;
+const DT_LEFT: UINT = 0x0000_0000;
+const DT_CENTER: UINT = 0x0000_0001;
+const DT_RIGHT: UINT = 0x0000_0002;
+const DT_VCENTER: UINT = 0x0000_0004;
+const DT_SINGLELINE: UINT = 0x0000_0020;
+const FW_NORMAL: i32 = 400;
+const FW_SEMIBOLD: i32 = 600;
+const FW_BOLD: i32 = 700;
+const DEFAULT_CHARSET: DWORD = 1;
+const CLEARTYPE_QUALITY: DWORD = 5;
+const PS_SOLID: i32 = 0;
+const NULL_BRUSH: i32 = 5;
 
 const NIM_ADD: DWORD = 0x0000_0000;
 const NIM_MODIFY: DWORD = 0x0000_0001;
@@ -86,8 +109,45 @@ const ID_COLOR_CYAN: usize = 1012;
 const ID_COLOR_ORANGE: usize = 1013;
 const ID_COLOR_GREEN: usize = 1014;
 const ID_COLOR_PURPLE: usize = 1015;
+const ID_COLOR_CUSTOM: usize = 1016;
 const ID_RESET: usize = 1020;
 const ID_QUIT: usize = 1099;
+
+const SM_XVIRTUALSCREEN: i32 = 76;
+const SM_YVIRTUALSCREEN: i32 = 77;
+const SM_CXVIRTUALSCREEN: i32 = 78;
+const SM_CYVIRTUALSCREEN: i32 = 79;
+
+const COLOR_PRESETS: &[(&str, &str)] = &[
+    ("Color: Red", "#ff0000"),
+    ("Color: Dark Blue", "#0f46d2"),
+    ("Color: Cyan", "#00d4ff"),
+    ("Color: Orange", "#ff5a00"),
+    ("Color: Green", "#00c853"),
+    ("Color: Purple", "#9c27b0"),
+];
+
+const PANEL_W: i32 = 320;
+const PANEL_H: i32 = 304;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct RECT {
+    left: LONG,
+    top: LONG,
+    right: LONG,
+    bottom: LONG,
+}
+
+#[repr(C)]
+struct PAINTSTRUCT {
+    hdc: HDC,
+    f_erase: BOOL,
+    rc_paint: RECT,
+    f_restore: BOOL,
+    f_inc_update: BOOL,
+    rgb_reserved: [BYTE; 32],
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -238,6 +298,33 @@ extern "system" {
     ) -> BOOL;
     fn DestroyMenu(h_menu: HMENU) -> BOOL;
     fn SetForegroundWindow(h_wnd: HWND) -> BOOL;
+    fn ShowWindow(h_wnd: HWND, n_cmd_show: i32) -> BOOL;
+    fn IsWindowVisible(h_wnd: HWND) -> BOOL;
+    fn InvalidateRect(h_wnd: HWND, lp_rect: *const RECT, b_erase: BOOL) -> BOOL;
+    fn BeginPaint(h_wnd: HWND, lp_paint: *mut PAINTSTRUCT) -> HDC;
+    fn EndPaint(h_wnd: HWND, lp_paint: *const PAINTSTRUCT) -> BOOL;
+    fn FillRect(hdc: HDC, lprc: *const RECT, hbr: HBRUSH) -> i32;
+    fn DrawTextW(
+        hdc: HDC,
+        lpch_text: *const u16,
+        cch_text: i32,
+        lprc: *mut RECT,
+        format: UINT,
+    ) -> i32;
+    fn LoadCursorW(h_instance: HINSTANCE, lp_cursor_name: *const u16) -> HCURSOR;
+    fn SendMessageW(h_wnd: HWND, msg: UINT, w_param: WPARAM, l_param: LPARAM) -> LRESULT;
+    fn AdjustWindowRectEx(
+        lp_rect: *mut RECT,
+        dw_style: DWORD,
+        b_menu: BOOL,
+        dw_ex_style: DWORD,
+    ) -> BOOL;
+    fn SystemParametersInfoW(
+        ui_action: UINT,
+        ui_param: UINT,
+        pv_param: *mut c_void,
+        f_win_ini: UINT,
+    ) -> BOOL;
 }
 
 #[link(name = "gdi32")]
@@ -261,6 +348,37 @@ extern "system" {
     ) -> HBITMAP;
     fn SelectObject(hdc: HDC, h: HGDIOBJ) -> HGDIOBJ;
     fn DeleteObject(ho: HGDIOBJ) -> BOOL;
+    fn CreateSolidBrush(color: DWORD) -> HBRUSH;
+    fn CreatePen(i_style: i32, c_width: i32, color: DWORD) -> HGDIOBJ;
+    fn GetStockObject(i: i32) -> HGDIOBJ;
+    fn SetBkMode(hdc: HDC, mode: i32) -> i32;
+    fn SetTextColor(hdc: HDC, color: DWORD) -> DWORD;
+    fn RoundRect(
+        hdc: HDC,
+        left: i32,
+        top: i32,
+        right: i32,
+        bottom: i32,
+        width: i32,
+        height: i32,
+    ) -> BOOL;
+    fn Ellipse(hdc: HDC, left: i32, top: i32, right: i32, bottom: i32) -> BOOL;
+    fn CreateFontW(
+        c_height: i32,
+        c_width: i32,
+        c_escapement: i32,
+        c_orientation: i32,
+        c_weight: i32,
+        b_italic: DWORD,
+        b_underline: DWORD,
+        b_strike_out: DWORD,
+        i_char_set: DWORD,
+        i_out_precision: DWORD,
+        i_clip_precision: DWORD,
+        i_quality: DWORD,
+        i_pitch_and_family: DWORD,
+        psz_face_name: *const u16,
+    ) -> HGDIOBJ;
 }
 
 const HKEY_CURRENT_USER: HKEY = 0x8000_0001u32 as usize as HKEY;
@@ -290,12 +408,35 @@ extern "system" {
     fn RegCloseKey(h_key: HKEY) -> i32;
 }
 
+const CC_RGBINIT: DWORD = 0x0000_0001;
+const CC_FULLOPEN: DWORD = 0x0000_0002;
+
+#[repr(C)]
+struct CHOOSECOLORW {
+    l_struct_size: DWORD,
+    hwnd_owner: HWND,
+    h_instance: HWND,
+    rgb_result: DWORD,
+    lp_cust_colors: *mut DWORD,
+    flags: DWORD,
+    l_cust_data: LPARAM,
+    lpfn_hook: *mut c_void,
+    lp_template_name: *const u16,
+}
+
+#[link(name = "comdlg32")]
+extern "system" {
+    fn ChooseColorW(lpcc: *mut CHOOSECOLORW) -> BOOL;
+}
+
 #[link(name = "shell32")]
 extern "system" {
     fn Shell_NotifyIconW(dw_message: DWORD, lp_data: *const NOTIFYICONDATAW) -> BOOL;
 }
 
 struct AppState {
+    overlay_hwnd: HWND,
+    panel_hwnd: HWND,
     origin_x: i32,
     origin_y: i32,
     width: i32,
@@ -309,6 +450,7 @@ struct AppState {
     start_time: Instant,
     paused: bool,
     prev_lbutton: bool,
+    custom_colors: [DWORD; 16],
     tray_data: NOTIFYICONDATAW,
 }
 
@@ -481,12 +623,406 @@ unsafe fn create_tray_icon((ar, ag, ab): (u8, u8, u8)) -> HICON {
     }
 }
 
+#[inline]
+fn colorref(r: u8, g: u8, b: u8) -> DWORD {
+    (r as DWORD) | ((g as DWORD) << 8) | ((b as DWORD) << 16)
+}
+
 unsafe fn update_tray_icon(state: &mut AppState) {
     let old_icon = state.tray_data.h_icon;
-    state.tray_data.h_icon = create_tray_icon(state.settings.rgb());
+    let new_icon = create_tray_icon(state.settings.rgb());
+    state.tray_data.h_icon = new_icon;
     Shell_NotifyIconW(NIM_MODIFY, &state.tray_data);
+    if !state.panel_hwnd.is_null() {
+        SendMessageW(state.panel_hwnd, WM_SETICON, ICON_SMALL, new_icon as LPARAM);
+        SendMessageW(state.panel_hwnd, WM_SETICON, ICON_BIG, new_icon as LPARAM);
+        InvalidateRect(state.panel_hwnd, null(), 0);
+    }
     if !old_icon.is_null() {
         DestroyIcon(old_icon);
+    }
+}
+
+unsafe fn repaint_panel(state: &AppState) {
+    if !state.panel_hwnd.is_null() {
+        InvalidateRect(state.panel_hwnd, null(), 0);
+    }
+}
+
+unsafe fn toggle_panel_window(state: &AppState) {
+    if state.panel_hwnd.is_null() {
+        return;
+    }
+    if IsWindowVisible(state.panel_hwnd) != 0 {
+        ShowWindow(state.panel_hwnd, SW_HIDE);
+    } else {
+        InvalidateRect(state.panel_hwnd, null(), 0);
+        ShowWindow(state.panel_hwnd, SW_SHOW);
+        SetForegroundWindow(state.panel_hwnd);
+    }
+}
+
+unsafe fn open_custom_color_dialog(owner: HWND) {
+    if APP_STATE.is_null() {
+        return;
+    }
+    let (cr, cg, cb) = (*APP_STATE).settings.rgb();
+    let mut custom_colors = (*APP_STATE).custom_colors;
+    let mut cc = CHOOSECOLORW {
+        l_struct_size: size_of::<CHOOSECOLORW>() as DWORD,
+        hwnd_owner: owner,
+        h_instance: null_mut(),
+        rgb_result: colorref(cr, cg, cb),
+        lp_cust_colors: custom_colors.as_mut_ptr(),
+        flags: CC_RGBINIT | CC_FULLOPEN,
+        l_cust_data: 0,
+        lpfn_hook: null_mut(),
+        lp_template_name: null(),
+    };
+    SetForegroundWindow(owner);
+    let picked = ChooseColorW(&mut cc) != 0;
+    if !APP_STATE.is_null() {
+        let st = &mut *APP_STATE;
+        st.custom_colors = custom_colors;
+        if picked {
+            let c = cc.rgb_result;
+            let nr = (c & 0xFF) as u8;
+            let ng = ((c >> 8) & 0xFF) as u8;
+            let nb = ((c >> 16) & 0xFF) as u8;
+            st.settings.color = format!("#{:02x}{:02x}{:02x}", nr, ng, nb);
+            st.settings.save();
+            update_tray_icon(st);
+        }
+    }
+}
+
+fn swatch_rect(index: usize) -> RECT {
+    let start_x = 24;
+    let spacing = 46;
+    let cx = start_x + (index as i32) * spacing + 16;
+    let cy = 92;
+    RECT {
+        left: cx - 15,
+        top: cy - 15,
+        right: cx + 15,
+        bottom: cy + 15,
+    }
+}
+
+const CUSTOM_BTN_RECT: RECT = RECT {
+    left: 20,
+    top: 120,
+    right: PANEL_W - 20,
+    bottom: 152,
+};
+const ROW_TAIL_RECT: RECT = RECT {
+    left: 20,
+    top: 164,
+    right: PANEL_W - 20,
+    bottom: 194,
+};
+const ROW_DUST_RECT: RECT = RECT {
+    left: 20,
+    top: 196,
+    right: PANEL_W - 20,
+    bottom: 226,
+};
+const ROW_AUTO_RECT: RECT = RECT {
+    left: 20,
+    top: 228,
+    right: PANEL_W - 20,
+    bottom: 258,
+};
+const RESET_BTN_RECT: RECT = RECT {
+    left: 20,
+    top: 266,
+    right: 154,
+    bottom: 292,
+};
+const QUIT_BTN_RECT: RECT = RECT {
+    left: 166,
+    top: 266,
+    right: PANEL_W - 20,
+    bottom: 292,
+};
+
+fn pt_in_rect(r: RECT, x: i32, y: i32) -> bool {
+    x >= r.left && x < r.right && y >= r.top && y < r.bottom
+}
+
+unsafe fn draw_rounded_box(hdc: HDC, r: RECT, radius: i32, fill: DWORD, border: DWORD) {
+    let br = CreateSolidBrush(fill);
+    let pen = CreatePen(PS_SOLID, 1, border);
+    let old_br = SelectObject(hdc, br);
+    let old_pen = SelectObject(hdc, pen);
+    RoundRect(hdc, r.left, r.top, r.right, r.bottom, radius, radius);
+    SelectObject(hdc, old_br);
+    SelectObject(hdc, old_pen);
+    DeleteObject(br);
+    DeleteObject(pen);
+}
+
+unsafe fn draw_toggle_row(
+    hdc: HDC,
+    r: RECT,
+    label: &str,
+    on: bool,
+    accent: DWORD,
+    font: HGDIOBJ,
+) {
+    let mut tr = RECT {
+        left: r.left + 2,
+        top: r.top,
+        right: r.right - 52,
+        bottom: r.bottom,
+    };
+    SelectObject(hdc, font);
+    SetTextColor(hdc, colorref(230, 232, 240));
+    let w = wide(label);
+    DrawTextW(hdc, w.as_ptr(), -1, &mut tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+
+    // Pill switch on the right
+    let pill = RECT {
+        left: r.right - 42,
+        top: r.top + 5,
+        right: r.right,
+        bottom: r.bottom - 5,
+    };
+    let bg = if on { accent } else { colorref(58, 60, 72) };
+    draw_rounded_box(hdc, pill, 20, bg, bg);
+
+    let knob_x = if on { pill.right - 17 } else { pill.left + 3 };
+    let knob_br = CreateSolidBrush(colorref(255, 255, 255));
+    let null_pen = CreatePen(PS_SOLID, 1, colorref(255, 255, 255));
+    let old_b = SelectObject(hdc, knob_br);
+    let old_p = SelectObject(hdc, null_pen);
+    Ellipse(hdc, knob_x, pill.top + 3, knob_x + 14, pill.bottom - 3);
+    SelectObject(hdc, old_b);
+    SelectObject(hdc, old_p);
+    DeleteObject(knob_br);
+    DeleteObject(null_pen);
+}
+
+unsafe fn paint_panel(hwnd: HWND, state: &AppState) {
+    let mut ps: PAINTSTRUCT = zeroed();
+    let hdc = BeginPaint(hwnd, &mut ps);
+
+    // Dark sleek background
+    let bg_rect = RECT {
+        left: 0,
+        top: 0,
+        right: PANEL_W,
+        bottom: PANEL_H,
+    };
+    let bg_br = CreateSolidBrush(colorref(24, 24, 31));
+    FillRect(hdc, &bg_rect, bg_br);
+    DeleteObject(bg_br);
+    SetBkMode(hdc, TRANSPARENT_BK);
+
+    let face = wide("Segoe UI");
+    let title_font = CreateFontW(
+        -18, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, face.as_ptr(),
+    );
+    let label_font = CreateFontW(
+        -11, 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, face.as_ptr(),
+    );
+    let body_font = CreateFontW(
+        -13, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, face.as_ptr(),
+    );
+
+    let (ar, ag, ab) = state.settings.rgb();
+    let accent = colorref(ar, ag, ab);
+
+    // Title
+    let old_font = SelectObject(hdc, title_font);
+    SetTextColor(hdc, colorref(245, 246, 250));
+    let mut title_rc = RECT {
+        left: 20,
+        top: 14,
+        right: 190,
+        bottom: 42,
+    };
+    let t_str = wide("Cursor Tail");
+    DrawTextW(hdc, t_str.as_ptr(), -1, &mut title_rc, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+
+    // Active color pill preview + hex in header right
+    let dot_br = CreateSolidBrush(accent);
+    let dot_pen = CreatePen(PS_SOLID, 1, colorref(255, 255, 255));
+    let ob = SelectObject(hdc, dot_br);
+    let op = SelectObject(hdc, dot_pen);
+    Ellipse(hdc, 214, 21, 228, 35);
+    SelectObject(hdc, ob);
+    SelectObject(hdc, op);
+    DeleteObject(dot_br);
+    DeleteObject(dot_pen);
+
+    SelectObject(hdc, label_font);
+    SetTextColor(hdc, colorref(170, 174, 188));
+    let mut hex_rc = RECT {
+        left: 232,
+        top: 14,
+        right: PANEL_W - 20,
+        bottom: 42,
+    };
+    let hex_str = wide(&state.settings.color.to_uppercase());
+    DrawTextW(hdc, hex_str.as_ptr(), -1, &mut hex_rc, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
+
+    // Section label: COLOR
+    let mut col_lbl = RECT {
+        left: 20,
+        top: 52,
+        right: PANEL_W - 20,
+        bottom: 70,
+    };
+    SetTextColor(hdc, colorref(138, 142, 158));
+    let cl_str = wide("COLOR");
+    DrawTextW(hdc, cl_str.as_ptr(), -1, &mut col_lbl, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+
+    // 6 Preset Swatches
+    let mut matched_preset = false;
+    for (i, &(_, hex)) in COLOR_PRESETS.iter().enumerate() {
+        let rc = swatch_rect(i);
+        let (pr, pg, pb) = settings::hex_to_rgb(hex);
+        let is_active = state.settings.color.eq_ignore_ascii_case(hex);
+        if is_active {
+            matched_preset = true;
+            let ring_pen = CreatePen(PS_SOLID, 2, colorref(255, 255, 255));
+            let null_br = GetStockObject(NULL_BRUSH);
+            let old_b = SelectObject(hdc, null_br);
+            let old_p = SelectObject(hdc, ring_pen);
+            Ellipse(hdc, rc.left - 3, rc.top - 3, rc.right + 3, rc.bottom + 3);
+            SelectObject(hdc, old_b);
+            SelectObject(hdc, old_p);
+            DeleteObject(ring_pen);
+        }
+        let s_br = CreateSolidBrush(colorref(pr, pg, pb));
+        let s_pen = CreatePen(PS_SOLID, 1, colorref(50, 52, 64));
+        let old_b = SelectObject(hdc, s_br);
+        let old_p = SelectObject(hdc, s_pen);
+        Ellipse(hdc, rc.left, rc.top, rc.right, rc.bottom);
+        SelectObject(hdc, old_b);
+        SelectObject(hdc, old_p);
+        DeleteObject(s_br);
+        DeleteObject(s_pen);
+    }
+
+    // Custom Color Button
+    let custom_border = if !matched_preset {
+        accent
+    } else {
+        colorref(62, 64, 78)
+    };
+    draw_rounded_box(hdc, CUSTOM_BTN_RECT, 8, colorref(36, 37, 47), custom_border);
+    SelectObject(hdc, body_font);
+    SetTextColor(hdc, colorref(240, 242, 248));
+    let mut cb_rc = CUSTOM_BTN_RECT;
+    let cb_str = if !matched_preset {
+        wide(&format!("Custom Color... ({})", state.settings.color))
+    } else {
+        wide("Custom Color...")
+    };
+    DrawTextW(hdc, cb_str.as_ptr(), -1, &mut cb_rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+
+    // Toggles
+    draw_toggle_row(hdc, ROW_TAIL_RECT, "Cursor Tail", !state.paused, accent, body_font);
+    draw_toggle_row(hdc, ROW_DUST_RECT, "Trail Dust", state.settings.sparks, accent, body_font);
+    draw_toggle_row(
+        hdc,
+        ROW_AUTO_RECT,
+        "Start with Windows",
+        state.settings.autostart,
+        accent,
+        body_font,
+    );
+
+    // Bottom buttons
+    draw_rounded_box(hdc, RESET_BTN_RECT, 6, colorref(36, 37, 47), colorref(60, 62, 74));
+    SetTextColor(hdc, colorref(205, 208, 220));
+    let mut r_rc = RESET_BTN_RECT;
+    let r_str = wide("Reset");
+    DrawTextW(hdc, r_str.as_ptr(), -1, &mut r_rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+
+    draw_rounded_box(hdc, QUIT_BTN_RECT, 6, colorref(52, 28, 32), colorref(110, 48, 56));
+    SetTextColor(hdc, colorref(255, 165, 170));
+    let mut q_rc = QUIT_BTN_RECT;
+    let q_str = wide("Quit");
+    DrawTextW(hdc, q_str.as_ptr(), -1, &mut q_rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+
+    SelectObject(hdc, old_font);
+    DeleteObject(title_font);
+    DeleteObject(label_font);
+    DeleteObject(body_font);
+    EndPaint(hwnd, &ps);
+}
+
+unsafe extern "system" fn panel_wnd_proc(
+    hwnd: HWND,
+    msg: UINT,
+    w_param: WPARAM,
+    l_param: LPARAM,
+) -> LRESULT {
+    match msg {
+        WM_PAINT => {
+            if !APP_STATE.is_null() {
+                paint_panel(hwnd, &*APP_STATE);
+            }
+            0
+        }
+        WM_LBUTTONUP => {
+            if !APP_STATE.is_null() {
+                let x = (l_param & 0xFFFF) as i16 as i32;
+                let y = ((l_param >> 16) & 0xFFFF) as i16 as i32;
+
+                // Check color preset swatches
+                for (i, &(_, hex)) in COLOR_PRESETS.iter().enumerate() {
+                    if pt_in_rect(swatch_rect(i), x, y) {
+                        let st = &mut *APP_STATE;
+                        st.settings.color = hex.to_string();
+                        st.settings.save();
+                        update_tray_icon(st);
+                        return 0;
+                    }
+                }
+
+                if pt_in_rect(CUSTOM_BTN_RECT, x, y) {
+                    open_custom_color_dialog(hwnd);
+                    return 0;
+                }
+
+                let st = &mut *APP_STATE;
+                if pt_in_rect(ROW_TAIL_RECT, x, y) {
+                    st.paused = !st.paused;
+                    if st.paused {
+                        st.renderer.clear_state();
+                    }
+                    repaint_panel(st);
+                } else if pt_in_rect(ROW_DUST_RECT, x, y) {
+                    st.settings.sparks = !st.settings.sparks;
+                    st.settings.save();
+                    repaint_panel(st);
+                } else if pt_in_rect(ROW_AUTO_RECT, x, y) {
+                    st.settings.autostart = !st.settings.autostart;
+                    set_windows_autostart(st.settings.autostart);
+                    st.settings.save();
+                    repaint_panel(st);
+                } else if pt_in_rect(RESET_BTN_RECT, x, y) {
+                    st.settings = Settings::default();
+                    set_windows_autostart(st.settings.autostart);
+                    st.settings.save();
+                    update_tray_icon(st);
+                } else if pt_in_rect(QUIT_BTN_RECT, x, y) {
+                    let overlay = st.overlay_hwnd;
+                    DestroyWindow(overlay);
+                }
+            }
+            0
+        }
+        WM_CLOSE => {
+            // Hide instead of quitting so cursor tail keeps running in the background
+            ShowWindow(hwnd, SW_HIDE);
+            0
+        }
+        _ => DefWindowProcW(hwnd, msg, w_param, l_param),
     }
 }
 
@@ -550,14 +1086,31 @@ unsafe fn show_tray_menu(hwnd: HWND, state: &AppState) {
         (ID_COLOR_GREEN, "Color: Green", "#00c853"),
         (ID_COLOR_PURPLE, "Color: Purple", "#9c27b0"),
     ];
+    let mut matched_preset = false;
     for &(id, label, hex) in colors {
-        let flag = if state.settings.color.eq_ignore_ascii_case(hex) {
+        let is_match = state.settings.color.eq_ignore_ascii_case(hex);
+        if is_match {
+            matched_preset = true;
+        }
+        let flag = if is_match {
             MF_STRING | MF_CHECKED
         } else {
             MF_STRING | MF_UNCHECKED
         };
         AppendMenuW(menu, flag, id, wide(label).as_ptr());
     }
+
+    let custom_flag = if !matched_preset {
+        MF_STRING | MF_CHECKED
+    } else {
+        MF_STRING | MF_UNCHECKED
+    };
+    let custom_label = if !matched_preset {
+        format!("Custom Color... ({})", state.settings.color)
+    } else {
+        "Custom Color...".to_string()
+    };
+    AppendMenuW(menu, custom_flag, ID_COLOR_CUSTOM, wide(&custom_label).as_ptr());
 
     AppendMenuW(menu, MF_SEPARATOR, 0, null());
     AppendMenuW(menu, MF_STRING, ID_RESET, wide("Reset Defaults").as_ptr());
@@ -647,11 +1200,8 @@ unsafe extern "system" fn wnd_proc(
                 let event = l_param as UINT;
                 if event == WM_RBUTTONUP {
                     show_tray_menu(hwnd, state);
-                } else if event == WM_LBUTTONDBLCLK {
-                    state.paused = !state.paused;
-                    if state.paused {
-                        state.renderer.clear_state();
-                    }
+                } else if event == WM_LBUTTONUP {
+                    toggle_panel_window(state);
                 }
             }
             0
@@ -666,15 +1216,18 @@ unsafe extern "system" fn wnd_proc(
                         if state.paused {
                             state.renderer.clear_state();
                         }
+                        repaint_panel(state);
                     }
                     ID_TOGGLE_SPARKS => {
                         state.settings.sparks = !state.settings.sparks;
                         state.settings.save();
+                        repaint_panel(state);
                     }
                     ID_TOGGLE_AUTOSTART => {
                         state.settings.autostart = !state.settings.autostart;
                         set_windows_autostart(state.settings.autostart);
                         state.settings.save();
+                        repaint_panel(state);
                     }
                     ID_COLOR_RED => {
                         state.settings.color = "#ff0000".to_string();
@@ -706,6 +1259,9 @@ unsafe extern "system" fn wnd_proc(
                         state.settings.save();
                         update_tray_icon(state);
                     }
+                    ID_COLOR_CUSTOM => {
+                        open_custom_color_dialog(hwnd);
+                    }
                     ID_RESET => {
                         state.settings = Settings::default();
                         set_windows_autostart(state.settings.autostart);
@@ -725,6 +1281,9 @@ unsafe extern "system" fn wnd_proc(
             if !APP_STATE.is_null() {
                 let state = Box::from_raw(APP_STATE);
                 APP_STATE = null_mut();
+                if !state.panel_hwnd.is_null() {
+                    DestroyWindow(state.panel_hwnd);
+                }
                 Shell_NotifyIconW(NIM_DELETE, &state.tray_data);
                 if !state.tray_data.h_icon.is_null() {
                     DestroyIcon(state.tray_data.h_icon);
@@ -819,6 +1378,63 @@ fn main() {
         set_windows_autostart(settings.autostart);
         let tray_icon = create_tray_icon(settings.rgb());
 
+        // Create small settings window (hidden initially, opens on tray icon left-click)
+        let panel_class = wide("CursorTailSettingsPanel");
+        let panel_wc = WNDCLASSW {
+            style: 0,
+            lpfn_wnd_proc: Some(panel_wnd_proc),
+            cb_cls_extra: 0,
+            cb_wnd_extra: 0,
+            h_instance,
+            h_icon: tray_icon,
+            h_cursor: LoadCursorW(null_mut(), IDC_ARROW),
+            hbr_background: null_mut(),
+            lpsz_menu_name: null(),
+            lpsz_class_name: panel_class.as_ptr(),
+        };
+        RegisterClassW(&panel_wc);
+
+        let panel_style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+        let mut adj = RECT {
+            left: 0,
+            top: 0,
+            right: PANEL_W,
+            bottom: PANEL_H,
+        };
+        AdjustWindowRectEx(&mut adj, panel_style, 0, 0);
+        let win_w = adj.right - adj.left;
+        let win_h = adj.bottom - adj.top;
+
+        let mut work = RECT {
+            left: 0,
+            top: 0,
+            right: 1280,
+            bottom: 720,
+        };
+        SystemParametersInfoW(SPI_GETWORKAREA, 0, &mut work as *mut _ as *mut c_void, 0);
+        let panel_x = (work.right - win_w - 16).max(work.left);
+        let panel_y = (work.bottom - win_h - 16).max(work.top);
+
+        let panel_title = wide("Cursor Tail Animation");
+        let panel_hwnd = CreateWindowExW(
+            WS_EX_TOPMOST,
+            panel_class.as_ptr(),
+            panel_title.as_ptr(),
+            panel_style,
+            panel_x,
+            panel_y,
+            win_w,
+            win_h,
+            null_mut(),
+            null_mut(),
+            h_instance,
+            null_mut(),
+        );
+        if !panel_hwnd.is_null() {
+            SendMessageW(panel_hwnd, WM_SETICON, ICON_SMALL, tray_icon as LPARAM);
+            SendMessageW(panel_hwnd, WM_SETICON, ICON_BIG, tray_icon as LPARAM);
+        }
+
         let mut tray_data: NOTIFYICONDATAW = zeroed();
         tray_data.cb_size = size_of::<NOTIFYICONDATAW>() as DWORD;
         tray_data.h_wnd = hwnd;
@@ -832,6 +1448,8 @@ fn main() {
         Shell_NotifyIconW(NIM_ADD, &tray_data);
 
         let state = Box::new(AppState {
+            overlay_hwnd: hwnd,
+            panel_hwnd,
             origin_x,
             origin_y,
             width,
@@ -845,6 +1463,7 @@ fn main() {
             start_time: Instant::now(),
             paused: false,
             prev_lbutton: false,
+            custom_colors: [0x00FF_FFFF; 16],
             tray_data,
         });
         APP_STATE = Box::into_raw(state);

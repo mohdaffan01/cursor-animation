@@ -75,10 +75,6 @@ impl Settings {
     pub fn rgb(&self) -> (u8, u8, u8) {
         hex_to_rgb(&self.color)
     }
-
-    pub fn hue(&self) -> f32 {
-        rgb_to_hue(self.rgb())
-    }
 }
 
 pub fn hex_to_rgb(hex: &str) -> (u8, u8, u8) {
@@ -104,46 +100,6 @@ pub fn hex_to_rgb(hex: &str) -> (u8, u8, u8) {
         }
     }
     (255, 0, 0)
-}
-
-pub fn rgb_to_hue((r, g, b): (u8, u8, u8)) -> f32 {
-    let rn = r as f32 / 255.0;
-    let gn = g as f32 / 255.0;
-    let bn = b as f32 / 255.0;
-    let max = rn.max(gn).max(bn);
-    let min = rn.min(gn).min(bn);
-    let d = max - min;
-    if d <= f32::EPSILON {
-        return 0.0;
-    }
-    let h = if (max - rn).abs() <= f32::EPSILON {
-        ((gn - bn) / d) % 6.0
-    } else if (max - gn).abs() <= f32::EPSILON {
-        (bn - rn) / d + 2.0
-    } else {
-        (rn - gn) / d + 4.0
-    };
-    (h * 60.0 + 360.0) % 360.0
-}
-
-pub fn hsl_to_rgb(h_deg: f32, s: f32, l: f32) -> (u8, u8, u8) {
-    let h = ((h_deg % 360.0) + 360.0) % 360.0;
-    let c = (1.0 - (2.0 * l - 1.0).abs()) * s;
-    let x = c * (1.0 - ((h / 60.0) % 2.0 - 1.0).abs());
-    let m = l - c / 2.0;
-    let (r1, g1, b1) = match h {
-        h if h < 60.0 => (c, x, 0.0),
-        h if h < 120.0 => (x, c, 0.0),
-        h if h < 180.0 => (0.0, c, x),
-        h if h < 240.0 => (0.0, x, c),
-        h if h < 300.0 => (x, 0.0, c),
-        _ => (c, 0.0, x),
-    };
-    (
-        ((r1 + m).clamp(0.0, 1.0) * 255.0).round() as u8,
-        ((g1 + m).clamp(0.0, 1.0) * 255.0).round() as u8,
-        ((b1 + m).clamp(0.0, 1.0) * 255.0).round() as u8,
-    )
 }
 
 fn find_value_after_key<'a>(json: &'a str, key: &str) -> Option<&'a str> {
