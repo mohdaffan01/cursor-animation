@@ -1,0 +1,9 @@
+# Build output
+/target/
+
+# Local user settings (auto-generated next to the exe)
+settings.json
+
+# Binaries / debug symbols
+*.exe
+*.pdb

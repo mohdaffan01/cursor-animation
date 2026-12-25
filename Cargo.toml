@@ -1,0 +1,10 @@
+[package]
+name = "cursor-tail-rust"
+version = "1.0.0"
+edition = "2021"
+description = "System-wide transparent smooth cursor tail overlay with sparks (pure Rust + Win32)"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
