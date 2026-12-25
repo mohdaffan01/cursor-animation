@@ -4,10 +4,6 @@
 
 A lightweight, smooth **system-wide cursor tail overlay for Windows** built with pure **Rust + Win32** (zero external dependencies, single standalone `.exe`).
 
-<p align="center">
-  <img src="assets/tray-menu.jpg" alt="Cursor Tail Animation System Tray Menu" width="420" />
-</p>
-
 ## Features
 - **Smooth cursor tail** — fluid curved trail with soft outer glow and tapering width across all monitors
 - **Click spark burst** — subtle spark effect on every left click anywhere on Windows (always active)
